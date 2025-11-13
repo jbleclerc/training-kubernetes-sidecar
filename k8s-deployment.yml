@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-deployment
+  labels:
+    app: my-app
+spec:
+  selector:
+    matchLabels:
+      app: my-app
+  replicas: 1 # You can adjust the number of replicas as needed
+  template:
+    metadata:
+      labels:
+        app: my-app
+    spec:
+      containers:
+      - name: my-app-container
+        image: sidecar-experiment:latest # Replace with your local image name and tag
+        # Override the default command/entrypoint
+        command: ["node"]  # Replace with your desired command
+        args: ["service.mjs"]
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        # Add health checks
+        readinessProbe:
+          httpGet:
+            path: /healthcheck # Adjust this path based on your application
+            port: 8081
+          initialDelaySeconds: 2
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthcheck # Adjust this path based on your application
+            port: 8081
+          initialDelaySeconds: 2
+          periodSeconds: 15
+        # Environment variables (if needed)
+        env:
+        - name: PORT
+          value: "8081"
+        - name: OTHER_SERVICE_PORT
+          value: "8082"
+        imagePullPolicy: Never # Important for local images
+      - name: sidecar
+        image: sidecar-experiment:latest # Replace with your local image name and tag
+        # Override the default command/entrypoint
+        command: ["node"]  # Replace with your desired command
+        args: ["service.mjs"]
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        # Add health checks
+        readinessProbe:
+          httpGet:
+            path: /healthcheck # Adjust this path based on your application
+            port: 8082
+          initialDelaySeconds: 2
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthcheck # Adjust this path based on your application
+            port: 8082
+          initialDelaySeconds: 2
+          periodSeconds: 15
+        # Environment variables (if needed)
+        env:
+        - name: PORT
+          value: "8082"
+        - name: OTHER_SERVICE_PORT
+          value: "8081"
+        imagePullPolicy: Never # Important for local images
+      # Add restart policy
+      restartPolicy: Always
